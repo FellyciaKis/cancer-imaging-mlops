@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--out", default="data/processed")
     ap.add_argument("--n", type=int, default=6000)
     ap.add_argument("--size", type=int, default=224)
+    ap.add_argument("--institution", default=None)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--dsn", default="postgresql://cancer:cancer_pwd@localhost:5433/cancerdb")
     a = ap.parse_args()
@@ -56,6 +57,9 @@ def main():
     # Images réellement présentes sur le disque
     files = {p.stem: p for p in Path(a.images).rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")}
     df = df[df[cols["image_id"]].isin(files)].copy()
+    if a.institution:
+        df = df[df["attribution"].fillna("").str.contains(a.institution, case=False)].copy()
+        print("Filtre institution:", a.institution, "->", len(df), "lignes")
     if df.empty:
         sys.exit("Aucune image du CSV trouvée dans le dossier images.")
 
