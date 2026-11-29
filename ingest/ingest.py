@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--n", type=int, default=6000)
     ap.add_argument("--size", type=int, default=224)
     ap.add_argument("--institution", default=None)
+    ap.add_argument("--ids-file", default=None)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--dsn", default="postgresql://cancer:cancer_pwd@localhost:5433/cancerdb")
     a = ap.parse_args()
@@ -57,6 +58,10 @@ def main():
     # Images réellement présentes sur le disque
     files = {p.stem: p for p in Path(a.images).rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")}
     df = df[df[cols["image_id"]].isin(files)].copy()
+    if a.ids_file:
+        keep = set(Path(a.ids_file).read_text().split())
+        df = df[df[cols["image_id"]].isin(keep)].copy()
+        print("Filtre ids-file ->", len(df), "lignes")
     if a.institution:
         df = df[df["attribution"].fillna("").str.contains(a.institution, case=False)].copy()
         print("Filtre institution:", a.institution, "->", len(df), "lignes")
@@ -105,12 +110,13 @@ def main():
             int(age) if age is not None else None,
             str(r[cols["site"]]) if cols["site"] and pd.notna(r[cols["site"]]) else None,
             str(dst), sha, r["_split"],
+            (str(r["attribution"])[:30] if pd.notna(r.get("attribution")) else None),
         ))
 
     with psycopg.connect(a.dsn) as conn, conn.cursor() as cur:
         cur.executemany("INSERT INTO patient VALUES (%s,%s) ON CONFLICT DO NOTHING", list(patients.items()))
         cur.executemany(
-            "INSERT INTO image VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", images)
+            "INSERT INTO image (image_id,patient_id,label,diagnosis,age_approx,site,path,sha256,split,institution) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING", images)
     print(f"{len(images)} images insérées.")
 
 if __name__ == "__main__":

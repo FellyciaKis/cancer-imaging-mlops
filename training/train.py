@@ -24,13 +24,13 @@ class DS(Dataset):
     def __len__(self):
         return len(self.rows)
     def __getitem__(self, i):
-        path, label = self.rows[i]
+        path, label = self.rows[i][:2]
         return self.tf(Image.open(path).convert("RGB")), torch.tensor(float(label))
 
 
 def load_rows(dsn, split, limit, seed):
     with psycopg.connect(dsn) as c, c.cursor() as cur:
-        cur.execute("SELECT path, label FROM image WHERE split = %s", (split,))
+        cur.execute("SELECT path, label, institution FROM image WHERE split = %s ORDER BY image_id", (split,))
         rows = cur.fetchall()
     if limit:
         random.Random(seed).shuffle(rows)
@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="limite d'images par split (test rapide)")
     ap.add_argument("--min-auc", type=float, default=float(os.getenv("MIN_AUC", 0.75)))
     ap.add_argument("--out", default="models")
+    ap.add_argument("--unfreeze", type=int, default=0, help="nb de derniers blocs du backbone à réentraîner")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
 
@@ -84,9 +85,16 @@ def main():
     for p in model.features.parameters():
         p.requires_grad = False
     model.classifier[3] = nn.Linear(model.classifier[3].in_features, 1)
-    opt = torch.optim.Adam(model.classifier.parameters(), lr=a.lr)
+    groups = [{"params": model.classifier.parameters(), "lr": a.lr}]
+    if a.unfreeze:
+        blocks = list(model.features[-a.unfreeze:])
+        ps = [p for b in blocks for p in b.parameters()]
+        for p in ps:
+            p.requires_grad = True
+        groups.append({"params": ps, "lr": a.lr / 10})
+    opt = torch.optim.Adam(groups)
 
-    n_pos = sum(l for _, l in tr); n_neg = len(tr) - n_pos
+    n_pos = sum(r[1] for r in tr); n_neg = len(tr) - n_pos
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(n_neg / max(n_pos, 1)))
 
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
@@ -98,6 +106,8 @@ def main():
         for ep in range(1, a.epochs + 1):
             model.train()
             model.features.eval()   # backbone gelé : BatchNorm en mode évaluation
+            if a.unfreeze:
+                model.features[-a.unfreeze:].train()
             total = 0.0
             for x, y in dl_tr:
                 opt.zero_grad()
@@ -122,6 +132,11 @@ def main():
 
         pt, yt = predict(model, dl_te)      # test utilisé UNE seule fois, à la fin
         pred = (pt >= thr).astype(int)
+        inst = np.array([r[2] or "?" for r in te])
+        for g in sorted(set(inst)):
+            k = inst == g
+            if yt[k].sum() > 0 and (1 - yt[k]).sum() > 0:
+                print(f"  {g}: n={k.sum()} malins={int(yt[k].sum())} auc={roc_auc_score(yt[k], pt[k]):.3f} sens={recall_score(yt[k], pred[k]):.3f}")
         res = {"val_auc": float(best_auc), "test_auc": float(roc_auc_score(yt, pt)),
                "threshold": thr, "test_sensitivity": float(recall_score(yt, pred)),
                "test_specificity": float(recall_score(yt, pred, pos_label=0))}

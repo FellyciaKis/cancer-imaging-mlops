@@ -12,7 +12,8 @@ CREATE TABLE image (
     site       TEXT,
     path       TEXT NOT NULL,
     sha256     TEXT NOT NULL,
-    split      TEXT NOT NULL CHECK (split IN ('train', 'val', 'test'))
+    split      TEXT NOT NULL CHECK (split IN ('train', 'val', 'test')),
+    institution TEXT
 );
 CREATE INDEX idx_image_split ON image(split);
 CREATE INDEX idx_image_patient ON image(patient_id);
