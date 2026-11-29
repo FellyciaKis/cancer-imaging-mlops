@@ -59,6 +59,12 @@ def best_threshold(y, p):
     return best_t
 
 
+def threshold_for_sensitivity(y, p, target):
+    """Plus grand seuil dont la sensibilité (sur la validation) atteint la cible."""
+    pos = np.sort(p[y == 1])
+    return float(pos[int(np.floor((1 - target) * len(pos)))])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dsn", default=os.getenv("DB_DSN", "postgresql://cancer:cancer_pwd@localhost:5433/cancerdb"))
@@ -69,8 +75,15 @@ def main():
     ap.add_argument("--min-auc", type=float, default=float(os.getenv("MIN_AUC", 0.75)))
     ap.add_argument("--out", default="models")
     ap.add_argument("--unfreeze", type=int, default=0, help="nb de derniers blocs du backbone à réentraîner")
+    ap.add_argument("--target-sens", type=float, default=0.90)
+    ap.add_argument("--force", action="store_true", help="remplacer le modèle même s'il n'est pas meilleur")
+    ap.add_argument("--crop", type=float, default=1.0, help="fraction centrale conservée (ex. 0.7)")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
+    if a.crop < 1.0:
+        c = [transforms.CenterCrop(int(224 * a.crop)), transforms.Resize((224, 224))]
+        globals()["TF_TRAIN"] = transforms.Compose(c + TF_TRAIN.transforms)
+        globals()["TF_EVAL"] = transforms.Compose(c + TF_EVAL.transforms)
 
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     tr = load_rows(a.dsn, "train", a.limit, a.seed)
@@ -137,9 +150,14 @@ def main():
             k = inst == g
             if yt[k].sum() > 0 and (1 - yt[k]).sum() > 0:
                 print(f"  {g}: n={k.sum()} malins={int(yt[k].sum())} auc={roc_auc_score(yt[k], pt[k]):.3f} sens={recall_score(yt[k], pred[k]):.3f}")
+        thr90 = threshold_for_sensitivity(yv, pv, a.target_sens)
+        pred90 = (pt >= thr90).astype(int)
         res = {"val_auc": float(best_auc), "test_auc": float(roc_auc_score(yt, pt)),
                "threshold": thr, "test_sensitivity": float(recall_score(yt, pred)),
-               "test_specificity": float(recall_score(yt, pred, pos_label=0))}
+               "test_specificity": float(recall_score(yt, pred, pos_label=0)),
+               "threshold_screening": thr90,
+               "test_sensitivity_screening": float(recall_score(yt, pred90)),
+               "test_specificity_screening": float(recall_score(yt, pred90, pos_label=0))}
         print(res)
         mlflow.log_metrics(res); mlflow.log_metric("quality_gate_passed", 1)
 
@@ -147,10 +165,17 @@ def main():
             commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
         except Exception:
             commit = "unknown"
+        old = Path(a.out) / "metadata.json"
+        if old.exists() and not a.force:
+            prev = json.loads(old.read_text()).get("val_auc", 0)
+            if best_auc <= prev:
+                print(f"Pas de promotion : val_auc={best_auc:.4f} <= modèle actuel {prev:.4f}")
+                mlflow.log_metric("promoted", 0)
+                return
         out = Path(a.out); out.mkdir(exist_ok=True)
         torch.save(model.state_dict(), out / "model.pt")
         meta = {**res, "git_commit": commit, "model": "mobilenet_v3_small", "input_size": 224,
-                "trained_at": datetime.now(timezone.utc).isoformat(), "epochs": a.epochs}
+                "trained_at": datetime.now(timezone.utc).isoformat(), "epochs": a.epochs, "center_crop": a.crop}
         (out / "metadata.json").write_text(json.dumps(meta, indent=2))
         mlflow.log_artifact(str(out / "metadata.json"))
 
