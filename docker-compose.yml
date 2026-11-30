@@ -14,5 +14,41 @@ services:
       test: ["CMD-SHELL", "pg_isready -U cancer -d cancerdb"]
       interval: 5s
       retries: 10
+
+  backend:
+    build: ./backend
+    image: cancer-backend
+    environment:
+      MODEL_DIR: /models
+      DB_DSN: postgresql://cancer:cancer_pwd@db:5432/cancerdb
+    volumes:
+      - ./models:/models:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: cancer-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
 volumes:
   pgdata:

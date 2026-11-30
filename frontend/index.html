@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analyse de lésions cutanées – projet pédagogique</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="warning">
+    ⚠️ Outil <strong>pédagogique</strong> (projet MLOps). Il ne constitue <strong>pas un diagnostic médical</strong>.
+    Pour toute lésion cutanée inquiétante, consultez un médecin.
+  </div>
+
+  <main>
+    <h1>Analyse d'une image dermoscopique</h1>
+    <p class="sub">Déposez une image : le modèle estime un score de suspicion et montre les zones qui ont le plus influencé ce score.</p>
+
+    <label id="drop" class="drop" for="file">
+      <input id="file" type="file" accept="image/*" hidden>
+      <span>Cliquez ou glissez une image ici (JPEG ou PNG, 10 Mo max)</span>
+    </label>
+
+    <button id="go" disabled>Analyser</button>
+    <p id="msg" class="msg" role="status"></p>
+
+    <section id="images" class="grid2" hidden>
+      <figure><img id="orig" alt="Image envoyée"><figcaption>Image envoyée</figcaption></figure>
+      <figure id="camcard" hidden><img id="cam" alt="Carte de chaleur"><figcaption>Zones influentes (Grad-CAM, image recadrée)</figcaption></figure>
+    </section>
+
+    <section id="result" hidden>
+      <h2>Résultat</h2>
+      <p>Score de suspicion du modèle : <strong id="proba"></strong></p>
+      <div class="bar"><div id="bar"></div></div>
+      <ul class="verdicts">
+        <li>Seuil standard : <span id="v-std"></span></li>
+        <li>Seuil de dépistage (sensibilité visée ≥ 90 %) : <span id="v-scr"></span></li>
+      </ul>
+      <p class="small">Le « signal élevé » ne signifie pas qu'il y a un cancer : le modèle se trompe, surtout par excès de prudence en mode dépistage.</p>
+    </section>
+
+    <footer>
+      <p class="small">Modèle : <code id="commit">–</code> · <span id="info"></span></p>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
