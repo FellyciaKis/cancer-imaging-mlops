@@ -40,7 +40,8 @@ jobs:
       - name: Tests de fumée
         run: |
           curl -fsS http://localhost:8081/api/health
-          curl -fsS http://localhost:8081/ | grep -qi "pédagogique"
+          curl -fsS http://localhost:8081/ -o /tmp/index.html
+          grep -qi "pédagogique" /tmp/index.html
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs
