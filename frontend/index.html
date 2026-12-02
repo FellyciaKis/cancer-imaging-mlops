@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DermaScope – Analyse assistée d'images dermoscopiques</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="5" fill="currentColor"/><path d="M16 1v6M16 25v6M1 16h6M25 16h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div>
+        <div class="brand-name">DermaScope</div>
+        <div class="brand-sub">Analyse assistée d'images dermoscopiques</div>
+      </div>
+    </div>
+    <span class="pill">Projet pédagogique · Hors usage clinique</span>
+  </header>
+
+  <div class="notice" role="note">
+    <strong>Outil expérimental, pas un dispositif médical.</strong>
+    Les résultats ne constituent pas un diagnostic et ne remplacent pas l'avis d'un médecin.
+    Pour toute lésion qui vous inquiète, consultez un professionnel de santé.
+  </div>
+
+  <main class="layout">
+    <aside class="panel card" aria-labelledby="t-upload">
+      <h2 id="t-upload"><span class="step">1</span>Image à analyser</h2>
+      <label class="drop" id="drop">
+        <input id="file" type="file" accept="image/jpeg,image/png" class="sr">
+        <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong>Déposez une image</strong>
+        <span>ou cliquez pour parcourir<br>JPEG ou PNG · 10 Mo maximum</span>
+      </label>
+
+      <div id="picked" class="picked" hidden>
+        <img id="orig" alt="Aperçu de l'image sélectionnée">
+        <div><div id="fname" class="fname"></div><div id="fmeta" class="muted"></div></div>
+      </div>
+
+      <h2 class="spaced"><span class="step">2</span>Analyse</h2>
+      <button id="go" class="btn" disabled>Lancer l'analyse</button>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
+
+      <details class="tips">
+        <summary>Quelles images sont exploitables ?</summary>
+        <ul>
+          <li>Image <strong>dermoscopique</strong> (prise avec un dermatoscope), lésion au centre.</li>
+          <li>Une photo de téléphone ou une image d'un autre type donnera un résultat sans valeur.</li>
+          <li>Le modèle analyse la <strong>zone centrale</strong> de l'image.</li>
+        </ul>
+      </details>
+    </aside>
+
+    <section class="results" aria-labelledby="t-res">
+      <div id="empty" class="card empty">
+        <h2 id="t-res">Rapport d'analyse</h2>
+        <p class="muted">Déposez une image puis lancez l'analyse : un rapport apparaîtra ici, avec le résultat du modèle, son explication et des recommandations.</p>
+        <ol class="howto">
+          <li><strong>Le modèle</strong> estime un score à partir de l'image.</li>
+          <li><strong>La carte de chaleur</strong> montre les zones qui ont le plus influencé ce score.</li>
+          <li><strong>Le rapport</strong> explique le résultat et propose des conseils adaptés.</li>
+        </ol>
+      </div>
+
+      <div id="report" hidden>
+        <div id="banner" class="banner card">
+          <div id="lvl-icon" class="lvl-icon" aria-hidden="true"></div>
+          <div>
+            <div class="eyebrow">Résultat de l'analyse automatisée</div>
+            <h2 id="lvl-title"></h2>
+            <p id="lvl-lead"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Score du modèle</h3>
+          <div class="score"><span id="score"></span><span class="muted"> sur une échelle de 0 à 1</span></div>
+          <div class="gauge" aria-hidden="true">
+            <div id="z-low" class="zone zlow"></div>
+            <div id="z-mid" class="zone zmid"></div>
+            <div id="z-high" class="zone zhigh"></div>
+            <div id="mk-low" class="tick"></div>
+            <div id="mk-high" class="tick"></div>
+            <div id="marker" class="marker"></div>
+          </div>
+          <div class="legend">
+            <span><i class="dot zlow"></i>Sous les deux seuils</span>
+            <span><i class="dot zmid"></i>Entre les deux seuils</span>
+            <span><i class="dot zhigh"></i>Au-dessus des deux seuils</span>
+          </div>
+          <p class="small muted" id="thr-note"></p>
+          <p class="small muted">Ce score n'est <strong>pas une probabilité de cancer</strong> : il sert uniquement à comparer cette image aux seuils choisis lors de l'entraînement.</p>
+        </div>
+
+        <div class="card">
+          <h3>Ce que le modèle a regardé</h3>
+          <div class="figs">
+            <figure><img id="orig2" alt="Image analysée"><figcaption>Image envoyée</figcaption></figure>
+            <figure><img id="cam" alt="Carte de chaleur Grad-CAM"><figcaption>Zone centrale analysée et carte de chaleur</figcaption></figure>
+          </div>
+          <p class="small muted">Les zones <span class="warm">chaudes (jaune, rouge)</span> sont celles qui ont le plus fait monter le score. Elles montrent où le modèle « regarde », pas les limites exactes d'une lésion. Si elles tombent sur des poils, des bords ou une règle graduée plutôt que sur la lésion, le résultat est peu fiable.</p>
+        </div>
+
+        <div class="card">
+          <h3>Comment interpréter ce résultat</h3>
+          <div id="interp"></div>
+        </div>
+
+        <div class="card">
+          <h3>Recommandations</h3>
+          <ol id="actions" class="actions"></ol>
+          <div class="urgent">
+            <strong>Prenez rendez-vous rapidement</strong> si une lésion change (taille, forme, couleur, relief), démange, saigne, croûte ou ne cicatrise pas — quel que soit le résultat de ce modèle.
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Les signes à surveiller : la règle ABCDE</h3>
+          <div class="abcde">
+            <div><b>A</b><span>Asymétrie</span><small>Une moitié ne ressemble pas à l'autre.</small></div>
+            <div><b>B</b><span>Bords</span><small>Irréguliers, dentelés ou mal définis.</small></div>
+            <div><b>C</b><span>Couleur</span><small>Plusieurs teintes : brun, beige, noir…</small></div>
+            <div><b>D</b><span>Diamètre</span><small>Souvent ≥ 6 mm, mais une lésion plus petite peut être à risque.</small></div>
+            <div><b>E</b><span>Évolution</span><small>Tout changement, ou un nouveau symptôme.</small></div>
+          </div>
+          <p class="small muted">Pensez aussi au « vilain petit canard » : une lésion qui ne ressemble à aucune autre de votre peau mérite l'avis d'un médecin.</p>
+        </div>
+
+        <div class="card">
+          <h3>Au quotidien</h3>
+          <ul class="plain">
+            <li><strong>Auto-examen une fois par mois</strong>, peau entière (dos, cuir chevelu, plantes des pieds), avec un miroir ou l'aide d'un proche.</li>
+            <li><strong>Protection solaire :</strong> écran à large spectre résistant à l'eau, indice 30 ou plus, réappliqué régulièrement, ainsi que vêtements couvrants, chapeau et lunettes.</li>
+            <li><strong>Suivi médical régulier</strong> si vous avez beaucoup de grains de beauté, des antécédents familiaux ou personnels de cancer de la peau, ou un système immunitaire affaibli.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Limites de ce modèle</h3>
+          <ul class="plain" id="limits"></ul>
+        </div>
+
+        <div class="actions-row">
+          <button id="print" class="btn ghost" type="button">Imprimer / enregistrer en PDF</button>
+          <span class="small muted" id="stamp"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Modèle <code id="commit">–</code> · <span id="info"></span></p>
+    <p>Confidentialité : l'image est analysée en mémoire et n'est pas conservée ; seuls le score et une empreinte (hachage) de l'image sont journalisés.</p>
+    <p>Projet pédagogique réalisé avec le jeu de données public ISIC 2020. Ne remplace pas une consultation médicale.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

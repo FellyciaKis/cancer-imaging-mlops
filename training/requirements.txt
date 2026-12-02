@@ -1,0 +1,7 @@
+torch
+torchvision
+mlflow
+psycopg[binary]==3.2.3
+scikit-learn==1.5.2
+pillow==10.4.0
+numpy

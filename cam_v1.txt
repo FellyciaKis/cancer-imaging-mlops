@@ -1,0 +1,4 @@
+bénins: part de la carte sur les BORDS = 0.52 | sur le CENTRE (3x3) = 0.25 | images avec >60 % sur les bords = 47%
+malins: part de la carte sur les BORDS = 0.45 | sur le CENTRE (3x3) = 0.30 | images avec >60 % sur les bords = 38%
+Repère si l'attention était uniforme : bords 0.49, centre 0.18
+Grille enregistrée : cam_grid.png (ligne 1 = bénins, ligne 2 = malins)
