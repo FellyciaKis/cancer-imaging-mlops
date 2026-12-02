@@ -2,3 +2,11 @@ data/
 .venv/
 __pycache__/
 .env
+mlruns/
+models/
+*.pt
+*.onnx
+mlflow.db
+cam_grid.png
+models_crop/
+models_v1/

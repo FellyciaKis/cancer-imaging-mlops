@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Installer les dépendances (PyTorch CPU)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r backend/requirements.txt pytest httpx
+      - name: Tests de l'API
+        working-directory: backend
+        run: python -m pytest -q
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire les images
+        run: docker compose build
+      - name: Générer un modèle factice (le vrai n'est pas dans Git)
+        run: |
+          mkdir -p models
+          docker run --rm -i -v "$PWD/models:/out" cancer-backend python - /out < scripts/make_dummy_model.py
+      - name: Démarrer la pile complète
+        run: docker compose up -d --wait
+      - name: Tests de fumée
+        run: |
+          curl -fsS http://localhost:8081/api/health
+          curl -fsS http://localhost:8081/ -o /tmp/index.html
+          grep -qi "pédagogique" /tmp/index.html
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs
