@@ -10,3 +10,6 @@ mlflow.db
 cam_grid.png
 models_crop/
 models_v1/
+cam_grid*.png
+heatmap.png
+reponse.json
