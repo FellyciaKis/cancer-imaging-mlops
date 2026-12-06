@@ -1,0 +1,16 @@
+{
+  "val_auc": 0.7930691554467564,
+  "test_auc": 0.8446872380128188,
+  "threshold": 0.24999999999999994,
+  "test_sensitivity": 0.8737864077669902,
+  "test_specificity": 0.5710306406685237,
+  "threshold_screening": 0.20401902496814728,
+  "test_sensitivity_screening": 0.9223300970873787,
+  "test_specificity_screening": 0.520891364902507,
+  "git_commit": "fecbba2",
+  "model": "mobilenet_v3_small",
+  "input_size": 224,
+  "trained_at": "2026-12-06T17:26:57.398506+00:00",
+  "epochs": 10,
+  "center_crop": 0.7
+}

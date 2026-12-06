@@ -1,0 +1,42 @@
+name: release
+
+# Déploiement continu : à chaque tag vX.Y.Z, publie les images Docker sur le
+# registre GitHub (GHCR) et crée une Release avec les métriques du modèle.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire les images
+        run: docker compose build backend frontend
+
+      - name: Se connecter à GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publier les images (tag de version et latest)
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          for svc in backend frontend; do
+            for tag in "${GITHUB_REF_NAME}" latest; do
+              docker tag "cancer-${svc}" "ghcr.io/${OWNER}/cancer-${svc}:${tag}"
+              docker push "ghcr.io/${OWNER}/cancer-${svc}:${tag}"
+            done
+          done
+
+      - name: Créer la Release GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ASSETS=""
+          [ -f reports/metrics.json ] && ASSETS="reports/metrics.json"
+          gh release create "${GITHUB_REF_NAME}" ${ASSETS} \
+            --title "${GITHUB_REF_NAME}" --generate-notes

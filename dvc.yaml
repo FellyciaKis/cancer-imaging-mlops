@@ -1,0 +1,55 @@
+stages:
+  validate:
+    cmd: >-
+      python pipeline/validate_data.py
+      --dsn ${db.dsn}
+      --root .
+      --splits ${validate.splits}
+      --min-images ${validate.min_images}
+      --frac-tol ${validate.frac_tol}
+      --rate-tol ${validate.rate_tol}
+      --check-files ${validate.check_files}
+      --report reports/validation.json
+      --details reports/validation_details.json
+    deps:
+      - pipeline/validate_data.py
+      - pipeline/dbutil.py
+      - data/processed
+    params:
+      - validate
+    outs:
+      - reports/validation_details.json:
+          cache: false
+    metrics:
+      - reports/validation.json:
+          cache: false
+
+  train:
+    cmd: >-
+      python training/train.py
+      --dsn ${db.dsn}
+      --out models
+      --min-auc ${train.min_auc}
+      --target-sens ${train.target_sens}
+      --crop ${train.crop}
+      --unfreeze ${train.unfreeze}
+      --seed ${train.seed}
+      --force
+      ${train.extra}
+    deps:
+      - training/train.py
+      - reports/validation.json
+      - data/processed
+    params:
+      - train
+    outs:
+      - models
+
+  evaluate:
+    cmd: python pipeline/export_metrics.py --model-dir models --out reports/metrics.json
+    deps:
+      - pipeline/export_metrics.py
+      - models
+    metrics:
+      - reports/metrics.json:
+          cache: false

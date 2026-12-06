@@ -1,0 +1,91 @@
+schema: '2.0'
+stages:
+  validate:
+    cmd: python pipeline/validate_data.py --dsn 
+      postgresql://cancer:cancer_pwd@localhost:5433/cancerdb --root . --splits 
+      train,val,test --min-images 100 --frac-tol 0.05 --rate-tol 0.1 
+      --check-files 1 --report reports/validation.json --details 
+      reports/validation_details.json
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: bf0b4b43d2249484d61279c952edb77a.dir
+      size: 67264275
+      nfiles: 6044
+    - path: pipeline/dbutil.py
+      hash: md5
+      md5: 17d2ed2505ceb9fba4fd80fdc0eb92d2
+      size: 669
+    - path: pipeline/validate_data.py
+      hash: md5
+      md5: 7c4eb1895c3585e6eff4c8bfb044e1f5
+      size: 6894
+    params:
+      params.yaml:
+        validate:
+          splits: train,val,test
+          min_images: 100
+          frac_tol: 0.05
+          rate_tol: 0.1
+          check_files: 1
+    outs:
+    - path: reports/validation.json
+      hash: md5
+      md5: 7896446f4e9c6dff421db731d10fac37
+      size: 334
+    - path: reports/validation_details.json
+      hash: md5
+      md5: 5d049f968772f10f909e336a10c547f5
+      size: 182
+  train:
+    cmd: python training/train.py --dsn 
+      postgresql://cancer:cancer_pwd@localhost:5433/cancerdb --out models 
+      --min-auc 0.75 --target-sens 0.9 --crop 0.7 --unfreeze 4 --seed 42 --force
+      --epochs 10
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: bf0b4b43d2249484d61279c952edb77a.dir
+      size: 67264275
+      nfiles: 6044
+    - path: reports/validation.json
+      hash: md5
+      md5: 7896446f4e9c6dff421db731d10fac37
+      size: 334
+    - path: training/train.py
+      hash: md5
+      md5: e560f1941999f381006be866f4086ee9
+      size: 8753
+    params:
+      params.yaml:
+        train:
+          min_auc: 0.75
+          target_sens: 0.9
+          crop: 0.7
+          unfreeze: 4
+          seed: 42
+          extra: --epochs 10
+    outs:
+    - path: models
+      hash: md5
+      md5: 130c765f8bd17e4d8b0fd2a75b7bc401.dir
+      size: 6195936
+      nfiles: 2
+  evaluate:
+    cmd: python pipeline/export_metrics.py --model-dir models --out 
+      reports/metrics.json
+    deps:
+    - path: models
+      hash: md5
+      md5: 130c765f8bd17e4d8b0fd2a75b7bc401.dir
+      size: 6195936
+      nfiles: 2
+    - path: pipeline/export_metrics.py
+      hash: md5
+      md5: ec0ceb0354e705f50108aafd2c116101
+      size: 1189
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: a5a396742a10af826f6a5a3fe9cec98c
+      size: 509
