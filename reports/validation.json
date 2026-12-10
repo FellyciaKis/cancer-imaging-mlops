@@ -1,0 +1,16 @@
+{
+  "train_images": 2038,
+  "train_malignant_rate": 0.1987,
+  "val_images": 420,
+  "val_malignant_rate": 0.181,
+  "test_images": 462,
+  "test_malignant_rate": 0.2229,
+  "n_images": 2920,
+  "n_patients": 1308,
+  "n_malignant": 584,
+  "malignant_rate": 0.2,
+  "n_missing_files": 0,
+  "n_errors": 0,
+  "n_warnings": 1,
+  "passed": true
+}

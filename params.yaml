@@ -1,0 +1,21 @@
+# Paramètres du pipeline DVC (suivis : un changement relance l'étape concernée).
+# Identifiants de développement uniquement (les mêmes que docker-compose.yml).
+db:
+  dsn: postgresql://cancer:cancer_pwd@localhost:5433/cancerdb
+
+validate:
+  splits: train,val,test   # noms exacts des splits dans la table image
+  min_images: 100
+  frac_tol: 0.05           # écart toléré avec 70/15/15
+  rate_tol: 0.10           # écart toléré du taux de malins entre splits
+  check_files: 1           # 1 = vérifier que les fichiers images existent
+
+train:
+  min_auc: 0.75
+  target_sens: 0.90
+  crop: 0.7
+  unfreeze: 4
+  seed: 42
+  # Mets ici les options de ta dernière commande (compare avec : history | grep train.py | tail -1)
+  # exemple : "--epochs 8 --batch 32 --lr 0.001"
+  extra: "--epochs 10"
