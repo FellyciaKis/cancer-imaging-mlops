@@ -1,0 +1,5 @@
+dvc>=3,<4
+pytest
+numpy
+requests
+psycopg2-binary
