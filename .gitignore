@@ -5,13 +5,15 @@ mlruns/
 *.pt
 *.onnx
 mlflow.db
-cam_grid.png
+cam_grid*.png
+heatmap.png
+reponse.json
 models_crop/
 models_v1/
+models_backup/
 data/raw/*
 !data/raw/matched_ids.txt
 data/external/
-models_backup/
 reports/drift.html
 reports/drift.json
 /models
