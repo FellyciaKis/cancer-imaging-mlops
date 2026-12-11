@@ -1,0 +1,22 @@
+name: pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  pipeline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dépendances légères
+        run: pip install pytest numpy requests "dvc>=3,<4"
+      - name: Tests validation / monitoring / métriques
+        run: python -m pytest -q tests
+      - name: Le graphe DVC est valide
+        run: dvc dag

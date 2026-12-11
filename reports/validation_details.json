@@ -1,0 +1,11 @@
+{
+  "errors": [],
+  "warnings": [
+    "4 image(s) dupliquée(s) à l'intérieur d'un même split"
+  ],
+  "observed_splits": {
+    "train": 2038,
+    "test": 462,
+    "val": 420
+  }
+}
